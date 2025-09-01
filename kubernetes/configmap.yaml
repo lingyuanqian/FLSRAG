@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: ai-video-platform
+data:
+  NODE_ENV: "production"
+  CORS_ORIGIN: "https://app.aivideoplatform.com"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX_REQUESTS: "100"
+  MILVUS_HOST: "milvus-service"
+  MILVUS_PORT: "19530"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  DATABASE_HOST: "postgres-service"
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: "ai_video_platform"
+  AWS_REGION: "us-east-1"
+  S3_BUCKET: "ai-video-platform-storage"
