@@ -1,0 +1,40 @@
+{
+  "name": "ai-video-platform",
+  "version": "1.0.0",
+  "description": "AI-powered video creation platform with user ownership and transparent algorithms",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run backend:dev\" \"npm run frontend:dev\" \"npm run ai:dev\"",
+    "backend:dev": "cd backend && npm run start:dev",
+    "frontend:dev": "cd frontend && npm start",
+    "ai:dev": "cd ai-services && python -m uvicorn main:app --reload --port 8001",
+    "build": "npm run backend:build && npm run frontend:build",
+    "backend:build": "cd backend && npm run build",
+    "frontend:build": "cd frontend && npm run build",
+    "test": "npm run backend:test && npm run frontend:test",
+    "backend:test": "cd backend && npm run test",
+    "frontend:test": "cd frontend && npm test",
+    "setup": "npm run setup:backend && npm run setup:frontend && npm run setup:ai",
+    "setup:backend": "cd backend && npm install",
+    "setup:frontend": "cd frontend && npm install",
+    "setup:ai": "cd ai-services && pip install -r requirements.txt",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "migrate": "cd backend && npm run migration:run",
+    "seed": "cd backend && npm run seed"
+  },
+  "keywords": [
+    "ai",
+    "video",
+    "creation",
+    "blockchain",
+    "nft",
+    "rwa",
+    "recommendation"
+  ],
+  "author": "AI Video Platform Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

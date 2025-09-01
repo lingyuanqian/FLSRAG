@@ -1,0 +1,494 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  phone             String?  @unique
+  username          String   @unique
+  displayName       String?
+  avatar            String?
+  bio               String?
+  walletAddress     String?  @unique
+  
+  // Authentication
+  passwordHash      String?
+  emailVerified     Boolean  @default(false)
+  phoneVerified     Boolean  @default(false)
+  
+  // Profile & Preferences
+  preferences       Json?    // 推荐偏好设置
+  privacySettings   Json?    // 隐私设置
+  
+  // Reputation & Credits
+  reputationScore   Float    @default(0)
+  creditBalance     Float    @default(0)
+  totalEarnings     Float    @default(0)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastActiveAt      DateTime @default(now())
+  
+  // Relations
+  videos            Video[]
+  models            AIModel[]
+  licenses          License[]
+  transactions      Transaction[]
+  followers         Follow[] @relation("UserFollowers")
+  following         Follow[] @relation("UserFollowing")
+  likes             Like[]
+  comments          Comment[]
+  reports           Report[]
+  subscriptions     Subscription[]
+  earnings          Earning[]
+  
+  @@map("users")
+}
+
+model Video {
+  id                String   @id @default(cuid())
+  title             String
+  description       String?
+  thumbnail         String?
+  videoUrl          String
+  duration          Int      // seconds
+  fileSize          Int      // bytes
+  resolution        String?  // "1920x1080"
+  format            String?  // "mp4", "webm"
+  
+  // Content Analysis
+  contentHash       String   @unique // 内容指纹
+  transcript        String?  // 自动生成的字幕
+  tags              String[] // 标签
+  categories        String[] // 分类
+  
+  // AI Generated Metadata
+  aiGenerated       Boolean  @default(false)
+  scriptPrompt      String?  // 生成脚本的提示词
+  styleModel        String?  // 使用的风格模型ID
+  
+  // Licensing & Monetization
+  licenseType       LicenseType @default(PLATFORM_ONLY)
+  commercialUse     Boolean  @default(false)
+  derivativeWorks   Boolean  @default(false)
+  attribution       Boolean  @default(true)
+  price             Float?   // 授权价格
+  
+  // Engagement Metrics
+  viewCount         Int      @default(0)
+  likeCount         Int      @default(0)
+  commentCount      Int      @default(0)
+  shareCount        Int      @default(0)
+  downloadCount     Int      @default(0)
+  
+  // Revenue
+  totalRevenue      Float    @default(0)
+  platformRevenue   Float    @default(0)
+  creatorRevenue    Float    @default(0)
+  
+  // Status
+  status            VideoStatus @default(PROCESSING)
+  visibility        Visibility  @default(PUBLIC)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  publishedAt       DateTime?
+  
+  // Relations
+  creator           User     @relation(fields: [creatorId], references: [id])
+  creatorId         String
+  likes             Like[]
+  comments          Comment[]
+  reports           Report[]
+  licenses          License[]
+  earnings          Earning[]
+  
+  @@map("videos")
+}
+
+model AIModel {
+  id                String   @id @default(cuid())
+  name              String
+  description       String?
+  type              ModelType
+  version           String   @default("1.0.0")
+  
+  // Model Files
+  modelUrl          String   // 模型文件URL
+  configUrl         String?  // 配置文件URL
+  checkpointUrl     String?  // 检查点文件URL
+  
+  // Training Data
+  trainingDataset   String?  // 训练数据集ID
+  baseModel         String?  // 基础模型名称
+  trainingSteps     Int?
+  trainingLoss      Float?
+  
+  // Licensing & Pricing
+  licenseType       LicenseType @default(PLATFORM_ONLY)
+  price             Float?   // 每次调用价格
+  subscriptionPrice Float?   // 订阅价格
+  
+  // Usage Stats
+  downloadCount     Int      @default(0)
+  callCount         Int      @default(0)
+  totalRevenue      Float    @default(0)
+  
+  // Quality Metrics
+  rating            Float?   // 用户评分
+  ratingCount       Int      @default(0)
+  
+  // Status
+  status            ModelStatus @default(TRAINING)
+  visibility        Visibility  @default(PRIVATE)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  creator           User     @relation(fields: [creatorId], references: [id])
+  creatorId         String
+  licenses          License[]
+  transactions      Transaction[]
+  
+  @@map("ai_models")
+}
+
+model License {
+  id                String   @id @default(cuid())
+  type              LicenseType
+  
+  // License Terms
+  commercialUse     Boolean  @default(false)
+  derivativeWorks   Boolean  @default(false)
+  attribution       Boolean  @default(true)
+  exclusivity       Boolean  @default(false)
+  territory         String?  // 地域限制
+  duration          Int?     // 授权期限(天)
+  
+  // Pricing
+  price             Float
+  royaltyRate       Float?   // 分成比例
+  
+  // Usage Tracking
+  usageCount        Int      @default(0)
+  maxUsage          Int?     // 最大使用次数
+  
+  // Status
+  status            LicenseStatus @default(ACTIVE)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  expiresAt         DateTime?
+  
+  // Relations
+  licensor          User     @relation(fields: [licensorId], references: [id])
+  licensorId        String
+  video             Video?   @relation(fields: [videoId], references: [id])
+  videoId           String?
+  model             AIModel? @relation(fields: [modelId], references: [id])
+  modelId           String?
+  transactions      Transaction[]
+  
+  @@map("licenses")
+}
+
+model Transaction {
+  id                String   @id @default(cuid())
+  type              TransactionType
+  amount            Float
+  currency          String   @default("USD")
+  
+  // Payment Details
+  paymentMethod     String?  // "stripe", "crypto", "credits"
+  paymentId         String?  // 外部支付ID
+  
+  // Transaction Details
+  description       String?
+  metadata          Json?
+  
+  // Fee Structure
+  platformFee       Float    @default(0)
+  creatorShare      Float    @default(0)
+  
+  // Status
+  status            TransactionStatus @default(PENDING)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  processedAt       DateTime?
+  
+  // Relations
+  user              User     @relation(fields: [userId], references: [id])
+  userId            String
+  license           License? @relation(fields: [licenseId], references: [id])
+  licenseId         String?
+  model             AIModel? @relation(fields: [modelId], references: [id])
+  modelId           String?
+  
+  @@map("transactions")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id])
+  followerId  String
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id])
+  followingId String
+  
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  video     Video    @relation(fields: [videoId], references: [id])
+  videoId   String
+  
+  @@unique([userId, videoId])
+  @@map("likes")
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  content     String
+  
+  // Nested Comments
+  parentId    String?
+  parent      Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies     Comment[] @relation("CommentReplies")
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  video       Video    @relation(fields: [videoId], references: [id])
+  videoId     String
+  
+  @@map("comments")
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  reason      ReportReason
+  description String?
+  status      ReportStatus @default(PENDING)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  resolvedAt  DateTime?
+  
+  // Relations
+  reporter    User     @relation(fields: [reporterId], references: [id])
+  reporterId  String
+  video       Video    @relation(fields: [videoId], references: [id])
+  videoId     String
+  
+  @@map("reports")
+}
+
+model Subscription {
+  id            String   @id @default(cuid())
+  type          SubscriptionType
+  status        SubscriptionStatus @default(ACTIVE)
+  
+  // Billing
+  price         Float
+  currency      String   @default("USD")
+  interval      String   // "month", "year"
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  startsAt      DateTime @default(now())
+  endsAt        DateTime?
+  canceledAt    DateTime?
+  
+  // Relations
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  
+  @@map("subscriptions")
+}
+
+model Earning {
+  id            String   @id @default(cuid())
+  type          EarningType
+  amount        Float
+  currency      String   @default("USD")
+  
+  // Source Details
+  sourceId      String?  // 来源ID（视频、模型等）
+  sourceType    String?  // 来源类型
+  description   String?
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  paidAt        DateTime?
+  
+  // Relations
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  video         Video?   @relation(fields: [videoId], references: [id])
+  videoId       String?
+  
+  @@map("earnings")
+}
+
+model Analytics {
+  id            String   @id @default(cuid())
+  entityType    String   // "video", "user", "model"
+  entityId      String
+  
+  // Metrics
+  views         Int      @default(0)
+  uniqueViews   Int      @default(0)
+  watchTime     Int      @default(0) // seconds
+  engagement    Float    @default(0) // engagement rate
+  
+  // Demographic Data
+  demographics  Json?    // 观众画像数据
+  
+  // Geographic Data
+  geoData       Json?    // 地理分布数据
+  
+  // Device Data
+  deviceData    Json?    // 设备使用数据
+  
+  // Timestamps
+  date          DateTime
+  createdAt     DateTime @default(now())
+  
+  @@unique([entityType, entityId, date])
+  @@map("analytics")
+}
+
+// Enums
+enum LicenseType {
+  PLATFORM_ONLY    // 仅平台展示
+  PERSONAL_USE     // 个人使用
+  COMMERCIAL_USE   // 商业使用
+  DERIVATIVE_WORKS // 可二次创作
+  EXCLUSIVE        // 独家授权
+}
+
+enum VideoStatus {
+  UPLOADING
+  PROCESSING
+  PUBLISHED
+  PRIVATE
+  DELETED
+  BANNED
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+  FRIENDS_ONLY
+}
+
+enum ModelType {
+  LORA           // LoRA适配器
+  STYLE_TRANSFER // 风格转换
+  VOICE_CLONE    // 声音克隆
+  FACE_SWAP      // 换脸
+  FILTER         // 滤镜
+  MUSIC          // 音乐生成
+}
+
+enum ModelStatus {
+  TRAINING
+  READY
+  FAILED
+  DEPRECATED
+}
+
+enum TransactionType {
+  LICENSE_PURCHASE  // 授权购买
+  MODEL_CALL       // 模型调用
+  SUBSCRIPTION     // 订阅
+  EARNING_PAYOUT   // 收益提现
+  PLATFORM_FEE     // 平台费用
+  REFUND           // 退款
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum ReportReason {
+  COPYRIGHT_VIOLATION
+  INAPPROPRIATE_CONTENT
+  SPAM
+  HARASSMENT
+  FAKE_CONTENT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+enum SubscriptionType {
+  BASIC
+  PREMIUM
+  CREATOR_PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+  PAUSED
+}
+
+enum EarningType {
+  VIDEO_VIEW       // 视频观看收益
+  VIDEO_LICENSE    // 视频授权收益
+  MODEL_CALL       // 模型调用收益
+  MODEL_LICENSE    // 模型授权收益
+  REFERRAL         // 推荐收益
+  ANNOTATION       // 标注收益
+  COMPUTE_SHARE    // 算力共享收益
+  PLATFORM_REWARD  // 平台奖励
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  SUSPENDED
+}

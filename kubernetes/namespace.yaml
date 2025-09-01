@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-video-platform
+  labels:
+    name: ai-video-platform
+    environment: production
